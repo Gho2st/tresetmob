@@ -4,7 +4,11 @@ import { Download } from "lucide-react";
 import { CONTACT, RETURN_ADDRESS, RETURN_FORM_URL } from "@/lib/contact";
 import { SHOP_POLICY } from "@/lib/shop-policy";
 
-export const metadata: Metadata = { title: "Zwroty i reklamacje" };
+export const metadata: Metadata = {
+  title: "Zwroty i reklamacje",
+  description: `Zwrot bez podania przyczyny w ${SHOP_POLICY.returnDays} dni od otrzymania przesyłki. Sprawdź, jak zwrócić lub wymienić produkt Tresetmob i złożyć reklamację.`,
+  alternates: { canonical: "/zwroty" },
+};
 
 const FACTS = [
   { value: `${SHOP_POLICY.returnDays} dni`, label: "na zwrot od otrzymania przesyłki" },

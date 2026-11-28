@@ -1,7 +1,11 @@
 import type { Metadata } from "next";
 import { CONTACT, SELLER, SITE_URL } from "@/lib/contact";
 
-export const metadata: Metadata = { title: "Polityka prywatności" };
+export const metadata: Metadata = {
+  title: "Polityka prywatności",
+  description: "Jak sklep Tresetmob przetwarza dane osobowe: jakie dane zbieramy, w jakim celu i jakie masz prawa.",
+  alternates: { canonical: "/polityka-prywatnosci" },
+};
 
 const SECTIONS = [
   {

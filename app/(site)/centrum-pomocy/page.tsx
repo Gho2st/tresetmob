@@ -6,7 +6,12 @@ import { formatPrice } from "@/lib/cart";
 import { SHOP_POLICY } from "@/lib/shop-policy";
 import { SOCIAL_HANDLE, SOCIAL_LINKS } from "@/lib/social";
 
-export const metadata: Metadata = { title: "Centrum pomocy" };
+export const metadata: Metadata = {
+  title: "Centrum pomocy",
+  description:
+    "Odpowiedzi na najczęstsze pytania o zamówienia, dostawę InPost, płatności, rozmiary i zwroty w sklepie Tresetmob.",
+  alternates: { canonical: "/centrum-pomocy" },
+};
 
 const INSTAGRAM_URL = SOCIAL_LINKS.find((social) => social.id === "instagram")?.href;
 

@@ -4,7 +4,11 @@ import { CONTACT, RETURN_ADDRESS, SELLER, SITE_URL } from "@/lib/contact";
 import { formatPrice } from "@/lib/cart";
 import { SHOP_POLICY } from "@/lib/shop-policy";
 
-export const metadata: Metadata = { title: "Regulamin sklepu" };
+export const metadata: Metadata = {
+  title: "Regulamin sklepu",
+  description: "Regulamin sklepu internetowego Tresetmob — zasady zamówień, płatności, dostawy, zwrotów i reklamacji.",
+  alternates: { canonical: "/regulamin" },
+};
 
 const EFFECTIVE_DATE = "01.09.2025";
 

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import ProductGrid from "@/components/items/ProductGrid";
 import CatalogFilters from "@/components/catalog/CatalogFilters";
 import { getProducts } from "@/lib/products";
@@ -10,6 +11,21 @@ import {
 type Props = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
+
+export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
+  const params = parseCatalogParams(await searchParams);
+  const filtered = Boolean(params.q || params.sizes.length || params.sort !== "polecane");
+
+  return {
+    title: "Sklep — bluzy i koszulki oversize",
+    description:
+      "Wszystkie produkty Tresetmob: bluzy z kapturem i koszulki oversize z limitowanych dropów. Szyte i drukowane w Polsce.",
+    // Filtry i sortowanie to ta sama lista produktów — kanoniczna jest jedna
+    // strona sklepu, a wyniki z parametrami nie trafiają do indeksu.
+    alternates: { canonical: "/sklep" },
+    ...(filtered && { robots: { index: false, follow: true } }),
+  };
+}
 
 export default async function Sklep({ searchParams }: Props) {
   const params = parseCatalogParams(await searchParams);

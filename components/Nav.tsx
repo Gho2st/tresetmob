@@ -135,9 +135,12 @@ export default function Nav() {
 
   return (
     <header
-      className={`sticky top-0 z-50 bg-white transition-[transform,box-shadow] duration-300 ${
+      // Widoczny pasek nie może mieć żadnego translate (nawet 0) — przesunięcie
+      // robi z nagłówka punkt odniesienia dla `fixed` w środku, przez co menu
+      // mobilne (fixed, top-14…bottom-0) dostawało 0px wysokości.
+      className={`sticky top-0 z-50 bg-white transition-[translate,box-shadow] duration-300 ${
         scrolled ? "shadow-[0_1px_12px_rgba(0,0,0,0.07)]" : ""
-      } ${navHidden ? "-translate-y-full" : "translate-y-0"}`}
+      } ${navHidden ? "-translate-y-full" : ""}`}
       aria-busy={isPending}
     >
       <nav className="relative flex h-14 w-full items-center justify-between border-b border-black/10 px-2 text-black md:px-8">
