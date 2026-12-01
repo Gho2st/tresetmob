@@ -7,7 +7,7 @@ import { uploadProductImage } from "./actions";
 
 type ProductFormProps = {
   action: (formData: FormData) => void | Promise<void>;
-  product?: Omit<Product, "lowestPriceCents">;
+  product?: Omit<Product, "lowestPriceCents" | "priceSince">;
   sizeCharts: { id: string; name: string }[];
 };
 

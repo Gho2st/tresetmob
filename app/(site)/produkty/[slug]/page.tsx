@@ -51,6 +51,12 @@ export default async function ProductPage({ params }: Params) {
   // Dane strukturalne produktu — Google może pokazać w wynikach cenę i to,
   // czy produkt jest na stanie.
   const url = `${SITE_URL}/produkty/${product.slug}`;
+  const toPln = (cents: number) => (cents / 100).toFixed(2);
+  const onSale =
+    product.salePriceCents != null && product.salePriceCents < product.priceCents;
+  // Od kiedy obowiązuje obecna cena — z historii cen (ta sama, co dla Omnibusa);
+  // bez historii zostaje data premiery.
+  const validFrom = (product.priceSince ?? product.releasedAt).toISOString();
   const productData = {
     "@context": "https://schema.org",
     "@type": "Product",
@@ -58,13 +64,35 @@ export default async function ProductPage({ params }: Params) {
     description: product.description,
     image: product.images,
     sku: product.slug,
+    // Marka własna nie ma kodów GTIN/EAN — Google przyjmuje wtedy markę
+    // z kodem produktu producenta.
+    mpn: product.slug,
     brand: { "@type": "Brand", name: BRAND },
     url,
     offers: {
       "@type": "Offer",
       url,
       priceCurrency: "PLN",
-      price: ((product.salePriceCents ?? product.priceCents) / 100).toFixed(2),
+      price: toPln(product.salePriceCents ?? product.priceCents),
+      validFrom,
+      // Przy obniżce stara cena jako „przekreślona” — tak Google rozpoznaje promocję.
+      ...(onSale && {
+        priceSpecification: [
+          {
+            "@type": "UnitPriceSpecification",
+            price: toPln(product.salePriceCents!),
+            priceCurrency: "PLN",
+            validFrom,
+          },
+          {
+            "@type": "UnitPriceSpecification",
+            priceType: "https://schema.org/StrikethroughPrice",
+            price: toPln(product.priceCents),
+            priceCurrency: "PLN",
+            validFrom,
+          },
+        ],
+      }),
       availability: product.variants.some((v) => v.stock > 0)
         ? "https://schema.org/InStock"
         : "https://schema.org/OutOfStock",

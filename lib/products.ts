@@ -13,6 +13,8 @@ export type Product = PrismaProduct & {
   variants: ProductVariant[];
   /** Najniższa cena z 30 dni przed obniżką; null, gdy historia jej nie zna. */
   lowestPriceCents: number | null;
+  /** Od kiedy obowiązuje obecna cena (ostatnia zmiana w historii cen). */
+  priceSince: Date | null;
 };
 
 const include = {
@@ -31,6 +33,10 @@ function withLowestPrice({ priceHistory, ...product }: ProductWithHistory): Prod
     ...product,
     variants: sortBySize(product.variants),
     lowestPriceCents: lowestPriceBeforeReduction(priceHistory),
+    priceSince: priceHistory.reduce<Date | null>(
+      (latest, entry) => (!latest || entry.createdAt > latest ? entry.createdAt : latest),
+      null,
+    ),
   };
 }
 

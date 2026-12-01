@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { MapPin, Truck } from "lucide-react";
 import { getAllOrders } from "@/lib/orders";
 import { formatPrice } from "@/lib/cart";
 import OrderStatusSelect from "./OrderStatusSelect";
@@ -82,6 +83,14 @@ export default async function AdminZamowienia({ searchParams }: Props) {
                       timeZone: "Europe/Warsaw",
                     })}
                   </span>
+                  <span className="flex items-center gap-1.5 border border-black/20 px-2 py-0.5 text-[10px] tracking-widest text-black uppercase">
+                    {order.deliveryMethod === "paczkomat" ? (
+                      <MapPin aria-hidden="true" className="h-3 w-3" />
+                    ) : (
+                      <Truck aria-hidden="true" className="h-3 w-3" />
+                    )}
+                    {order.deliveryMethod === "paczkomat" ? "Paczkomat InPost" : "Kurier InPost"}
+                  </span>
                   {PAYMENT_BADGE[order.paymentStatus] && (
                     <span
                       className={`border px-2 py-0.5 text-[10px] tracking-widest uppercase ${PAYMENT_BADGE[order.paymentStatus].className}`}
@@ -98,11 +107,19 @@ export default async function AdminZamowienia({ searchParams }: Props) {
                   {order.customerName} · {order.customerEmail} · {order.phone}
                 </span>
                 <span>
-                  {order.deliveryMethod === "paczkomat"
-                    ? `Paczkomat ${order.inpostPoint}`
-                    : [order.address, order.postalCode, order.city]
-                        .filter(Boolean)
-                        .join(", ")}
+                  {order.deliveryMethod === "paczkomat" ? (
+                    <>
+                      <span className="text-black/40">Paczkomat: </span>
+                      <span className="text-black/80">{order.inpostPoint}</span>
+                    </>
+                  ) : (
+                    <>
+                      <span className="text-black/40">Adres dostawy: </span>
+                      <span className="text-black/80">
+                        {[order.address, order.postalCode, order.city].filter(Boolean).join(", ")}
+                      </span>
+                    </>
+                  )}
                 </span>
                 {order.companyName && (
                   <span className="text-black/70">
