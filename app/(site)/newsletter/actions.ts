@@ -16,10 +16,21 @@ export async function subscribeToNewsletter(
   // sukces, żeby bot nie miał powodu próbować inaczej.
   if (formData.get("website")) return { status: "ok" };
 
-  const result = await subscribe(String(formData.get("email") ?? ""), "stopka");
-  return result.ok
-    ? { status: "ok" }
-    : { status: "error", message: "Podaj poprawny adres e-mail." };
+  // Formularz jest w stopce każdej strony — wyjątek zastąpiłby ekranem błędu
+  // to, co klient właśnie ogląda.
+  try {
+    const result = await subscribe(String(formData.get("email") ?? ""), "stopka");
+    if (result.ok) return { status: "ok" };
+    if (result.reason === "email") {
+      return { status: "error", message: "Podaj poprawny adres e-mail." };
+    }
+  } catch (error) {
+    console.error("Zapis na newsletter nie powiódł się:", error);
+  }
+  return {
+    status: "error",
+    message: "Nie udało się wysłać maila potwierdzającego. Spróbuj ponownie za chwilę.",
+  };
 }
 
 // Potwierdzenie i wypis idą przyciskiem, nie samym wejściem w link — skanery

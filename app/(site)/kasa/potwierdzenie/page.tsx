@@ -12,8 +12,14 @@ export default async function PotwierdzeniePlatnosci({ searchParams }: Props) {
 
   const status = order?.paymentStatus;
 
-  const { eyebrow, title, message } =
-    status === "oplacone"
+  const { eyebrow, title, message } = !order
+    ? {
+        eyebrow: "ZAMÓWIENIE",
+        title: "Nie znaleziono",
+        message:
+          "Nie mamy zamówienia o tym numerze. Sprawdź link albo zajrzyj do swoich zamówień.",
+      }
+    : status === "oplacone"
       ? {
           eyebrow: "PŁATNOŚĆ PRZYJĘTA",
           title: "Dziękujemy!",
@@ -48,7 +54,7 @@ export default async function PotwierdzeniePlatnosci({ searchParams }: Props) {
         {message}
       </p>
       <div className="mt-4 flex flex-wrap items-center justify-center gap-4">
-        {status !== "oplacone" && (
+        {order && status !== "oplacone" && (
           <Link
             href="/koszyk"
             className="inline-flex w-fit items-center gap-3 bg-black px-7 py-4 text-sm tracking-[0.15em] text-white transition-colors hover:bg-neutral-800"

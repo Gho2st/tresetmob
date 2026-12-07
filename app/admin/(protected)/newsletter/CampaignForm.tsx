@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { unstable_rethrow } from "next/navigation";
 import {
   sendNewsletterCampaign,
   sendTestCampaign,
@@ -21,11 +22,24 @@ export default function CampaignForm({ activeCount }: { activeCount: number }) {
   const run = (action: typeof sendTestCampaign) =>
     startTransition(async () => {
       setResult(null);
-      const res = await action(subject, body);
-      setResult(res);
-      if (res.ok && action === sendNewsletterCampaign) {
-        setSubject("");
-        setBody("");
+      try {
+        const res = await action(subject, body);
+        setResult(res);
+        if (res.ok && action === sendNewsletterCampaign) {
+          setSubject("");
+          setBody("");
+        }
+      } catch (error) {
+        unstable_rethrow(error);
+        // Wysyłka mogła się urwać w połowie listy, więc nie zachęcamy do
+        // ponownego kliknięcia w ciemno.
+        setResult({
+          ok: false,
+          message:
+            action === sendNewsletterCampaign
+              ? "Połączenie zostało przerwane i część osób mogła już dostać wiadomość. Sprawdź logi, zanim wyślesz ponownie."
+              : "Nie udało się wysłać testu. Spróbuj ponownie.",
+        });
       }
     });
 

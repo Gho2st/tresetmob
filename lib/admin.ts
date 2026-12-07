@@ -14,7 +14,9 @@ export async function requireAdmin() {
   const session = await auth();
 
   if (!isAdminEmail(session?.user?.email)) {
-    redirect("/admin/login");
+    // Zalogowany, ale nie na liście — bez wyjaśnienia wyglądałoby to na zepsute
+    // logowanie.
+    redirect(session ? "/admin/login?blad=brak-dostepu" : "/admin/login");
   }
 
   return session;

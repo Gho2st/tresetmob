@@ -20,6 +20,8 @@ type CartContextValue = {
   addItem: (item: Omit<CartItem, "quantity">, quantity?: number) => void;
   removeItem: (slug: string, size: string) => void;
   updateQuantity: (slug: string, size: string, quantity: number) => void;
+  /** Nowe ceny po slugu — gdy zmieniły się, odkąd produkt trafił do koszyka. */
+  updatePrices: (prices: Record<string, number>) => void;
   clear: () => void;
   // Sam kod wpisany w koszyku — kasa sprawdza go jeszcze raz na serwerze, bo
   // jednorazowy kod z newslettera mógł się w międzyczasie zużyć.
@@ -52,13 +54,22 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!hydrated) return;
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+    // Tryb prywatny potrafi odmówić zapisu — koszyk działa wtedy do końca wizyty.
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+    } catch {
+      // ignore unavailable storage
+    }
   }, [items, hydrated]);
 
   useEffect(() => {
     if (!hydrated) return;
-    if (discountCode) window.localStorage.setItem(DISCOUNT_STORAGE_KEY, discountCode);
-    else window.localStorage.removeItem(DISCOUNT_STORAGE_KEY);
+    try {
+      if (discountCode) window.localStorage.setItem(DISCOUNT_STORAGE_KEY, discountCode);
+      else window.localStorage.removeItem(DISCOUNT_STORAGE_KEY);
+    } catch {
+      // ignore unavailable storage
+    }
   }, [discountCode, hydrated]);
 
   const addItem: CartContextValue["addItem"] = (item, quantity = 1) => {
@@ -96,6 +107,12 @@ export function CartProvider({ children }: { children: ReactNode }) {
     );
   };
 
+  const updatePrices: CartContextValue["updatePrices"] = (prices) => {
+    setItems((prev) =>
+      prev.map((i) => ({ ...i, priceCents: prices[i.slug] ?? i.priceCents })),
+    );
+  };
+
   const clear = () => {
     setItems([]);
     setDiscountCode(null);
@@ -128,6 +145,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         addItem,
         removeItem,
         updateQuantity,
+        updatePrices,
         clear,
         discountCode,
         setDiscountCode,

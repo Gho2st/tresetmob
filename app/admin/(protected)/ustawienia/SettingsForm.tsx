@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import FormAlert from "@/components/FormAlert";
+import { unstable_rethrow } from "next/navigation";
 import { updateShopSettings } from "./actions";
 
 type Props = {
@@ -12,14 +14,21 @@ type Props = {
 export default function SettingsForm({ maintenance, maintenanceMessage, defaultMessage }: Props) {
   const [enabled, setEnabled] = useState(maintenance);
   const [saved, setSaved] = useState(false);
+  const [failed, setFailed] = useState(false);
   const [pending, startTransition] = useTransition();
 
   return (
     <form
       action={(formData) =>
         startTransition(async () => {
-          await updateShopSettings(formData);
-          setSaved(true);
+          setFailed(false);
+          try {
+            await updateShopSettings(formData);
+            setSaved(true);
+          } catch (error) {
+            unstable_rethrow(error);
+            setFailed(true);
+          }
         })
       }
       onChange={() => setSaved(false)}
@@ -66,6 +75,12 @@ export default function SettingsForm({ maintenance, maintenanceMessage, defaultM
           Puste pole = domyślny komunikat widoczny powyżej jako podpowiedź.
         </span>
       </div>
+
+      {failed && (
+        <FormAlert>
+          Ustawienia nie zostały zapisane. Sprawdź połączenie i spróbuj ponownie.
+        </FormAlert>
+      )}
 
       <div className="flex items-center gap-4">
         <button

@@ -2,12 +2,14 @@
 
 import { useState } from "react";
 import Image from "next/image";
+import FormAlert from "@/components/FormAlert";
 import { unstable_rethrow } from "next/navigation";
 import type { FormResult } from "@/lib/form-result";
 import type { SizeChartData } from "@/lib/size-charts";
 import SizeChartTable from "@/components/product/SizeChartTable";
 import { DEFAULT_SIZE_CHART_ILLUSTRATION } from "@/lib/size-chart-defaults";
 import { uploadProductImage } from "./actions";
+import { tooLarge, tooLargeMessage } from "./image-limit";
 
 type SizeChartFormProps = {
   action: (formData: FormData) => Promise<FormResult>;
@@ -63,7 +65,12 @@ export default function SizeChartForm({ action, chart }: SizeChartFormProps) {
 
   const addSize = () => {
     const label = newSize.trim();
-    if (!label || columns.some((c) => c.label === label)) return;
+    if (!label) return;
+    if (columns.some((c) => c.label === label)) {
+      setError(`Rozmiar ${label} jest już w tabeli.`);
+      return;
+    }
+    setError(null);
     setColumns((prev) => [...prev, { id: crypto.randomUUID(), label }]);
     setRows((prev) => prev.map((r) => ({ ...r, values: [...r.values, ""] })));
     setNewSize("");
@@ -111,6 +118,11 @@ export default function SizeChartForm({ action, chart }: SizeChartFormProps) {
   };
 
   const handleIllustration = (file: File | null) => {
+    if (file && tooLarge(file)) {
+      setError(tooLargeMessage(file));
+      return;
+    }
+    setError(null);
     setPending((prev) => {
       if (prev) URL.revokeObjectURL(prev.previewUrl);
       return file ? { file, previewUrl: URL.createObjectURL(file) } : null;
@@ -377,14 +389,7 @@ export default function SizeChartForm({ action, chart }: SizeChartFormProps) {
         <SizeChartTable sizes={columns.map((c) => c.label)} rows={rows} />
       </div>
 
-      {error && (
-        <p
-          role="alert"
-          className="max-w-xl border border-red-700/40 bg-red-50 px-4 py-3 text-sm text-red-800"
-        >
-          {error}
-        </p>
-      )}
+      {error && <FormAlert>{error}</FormAlert>}
 
       <button
         type="submit"

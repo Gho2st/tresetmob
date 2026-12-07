@@ -22,6 +22,9 @@ export function siteUrl() {
   return "http://localhost:3000";
 }
 
+const GATEWAY_ERROR =
+  "Nie udało się połączyć z systemem płatności. Nic nie zostało pobrane — spróbuj ponownie za chwilę.";
+
 type InitHotpayPaymentInput = {
   orderNumber: string;
   amountCents: number;
@@ -63,21 +66,24 @@ export async function initHotpayPayment(
   try {
     response = await fetch(HOTPAY_ENDPOINT, { method: "POST", body });
   } catch {
-    return { ok: false, error: "Nie udało się połączyć z bramką płatności." };
+    return { ok: false, error: GATEWAY_ERROR };
   }
 
-  if (!response.ok) {
-    return { ok: false, error: "Bramka płatności zwróciła błąd." };
-  }
-
-  const json = (await response.json()) as {
+  // Bramka w awarii potrafi oddać HTML zamiast JSON-a.
+  const json = (await response.json().catch(() => null)) as {
     STATUS: boolean;
     URL?: string;
     WIADOMOSC?: string;
-  };
+  } | null;
 
-  if (!json.STATUS || !json.URL) {
-    return { ok: false, error: json.WIADOMOSC ?? "Płatność została odrzucona." };
+  if (!response.ok || !json?.STATUS || !json.URL) {
+    // Komunikaty bramki są techniczne („Błędna wartość funkcji skrótu”) —
+    // klientowi nic nie powiedzą, a nam przydadzą się w logach.
+    console.error("HotPay: nie udało się rozpocząć płatności", {
+      http: response.status,
+      message: json?.WIADOMOSC,
+    });
+    return { ok: false, error: GATEWAY_ERROR };
   }
 
   return { ok: true, url: json.URL };

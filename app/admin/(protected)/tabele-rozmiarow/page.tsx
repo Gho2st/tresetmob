@@ -3,6 +3,7 @@ import Link from "next/link";
 import { getSizeCharts } from "@/lib/size-charts";
 import { DEFAULT_SIZE_CHART_ILLUSTRATION } from "@/lib/size-chart-defaults";
 import { deleteSizeChart } from "./actions";
+import DeleteButton from "@/components/admin/DeleteButton";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
 
 export default async function TabeleRozmiarow() {
@@ -60,19 +61,10 @@ export default async function TabeleRozmiarow() {
                   Edytuj
                 </Link>
 
-                <form
-                  action={async () => {
-                    "use server";
-                    await deleteSizeChart(chart.id);
-                  }}
-                >
-                  <button
-                    type="submit"
-                    className="text-xs tracking-widest text-red-700 uppercase underline underline-offset-4 hover:text-red-900"
-                  >
-                    Usuń
-                  </button>
-                </form>
+                <DeleteButton
+                  action={deleteSizeChart.bind(null, chart.id)}
+                  confirm={`Usunąć tabelę „${chart.name}”? Produkty (${chart.productCount}) zostaną bez tabeli rozmiarów.`}
+                />
               </div>
             </li>
           ))}

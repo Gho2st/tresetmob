@@ -15,7 +15,8 @@ export default function NewsletterForm() {
   if (state.status === "ok") {
     return (
       <p role="status" className="max-w-xs text-sm leading-relaxed text-white/70">
-        Sprawdź skrzynkę — wysłaliśmy link potwierdzający. Po kliknięciu
+        Sprawdź skrzynkę — wysłaliśmy link potwierdzający (zajrzyj
+        też do spamu). Po kliknięciu
         dostaniesz kod -10%.
       </p>
     );
@@ -54,7 +55,9 @@ export default function NewsletterForm() {
         className="absolute -left-[9999px] h-px w-px opacity-0"
       />
       {state.status === "error" && (
-        <p className="text-xs text-red-400">{state.message}</p>
+        <p role="alert" className="text-xs text-red-400">
+          {state.message}
+        </p>
       )}
       <p className="text-[0.68rem] leading-relaxed text-white/35">
         Wypiszesz się jednym kliknięciem w każdej wiadomości. Szczegóły w{" "}

@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { AuthError } from "next-auth";
-import { signIn } from "@/auth";
+import { auth, signIn } from "@/auth";
+import FormAlert from "@/components/FormAlert";
 
 type Props = { searchParams: Promise<{ blad?: string }> };
 
@@ -27,6 +28,8 @@ async function authenticate(formData: FormData) {
 
 export default async function AdminLogin({ searchParams }: Props) {
   const { blad } = await searchParams;
+  const noAccess = blad === "brak-dostepu";
+  const email = noAccess ? (await auth())?.user?.email : null;
 
   return (
     <section className="flex min-h-screen w-full flex-col items-center justify-center gap-8 bg-white px-6 text-center text-black">
@@ -39,6 +42,15 @@ export default async function AdminLogin({ searchParams }: Props) {
           Zaloguj się, żeby zarządzać produktami.
         </p>
       </div>
+
+      {noAccess && (
+        <div className="w-full max-w-sm">
+          <FormAlert>
+            Konto {email ?? ""} nie ma dostępu do panelu. Zaloguj się kontem
+            administratora.
+          </FormAlert>
+        </div>
+      )}
 
       <form
         className="w-full max-w-sm"
@@ -76,10 +88,8 @@ export default async function AdminLogin({ searchParams }: Props) {
           placeholder="Hasło"
           className="border border-black/20 px-4 py-3 text-sm placeholder:text-black/30 focus:border-black focus:outline-none"
         />
-        {blad && (
-          <p className="text-xs text-red-700">
-            Nieprawidłowy e-mail lub hasło.
-          </p>
+        {blad && !noAccess && (
+          <FormAlert>Nieprawidłowy e-mail lub hasło.</FormAlert>
         )}
         <button
           type="submit"

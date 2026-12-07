@@ -11,6 +11,9 @@ import {
 import { checkDiscountCode } from "@/app/(site)/kasa/actions";
 import { useCart } from "@/components/CartProvider";
 
+const CONNECTION_ERROR =
+  "Nie udało się sprawdzić kodu. Sprawdź połączenie i spróbuj ponownie.";
+
 type OrderSummaryProps = {
   subtotal: number;
   items?: CartItem[];
@@ -27,7 +30,10 @@ export default function OrderSummary({
   // przelicza serwer przy składaniu zamówienia.
   const { discountCode, setDiscountCode } = useCart();
   const [code, setCode] = useState("");
-  const [applied, setApplied] = useState<Discount | null>(null);
+  const [checked, setChecked] = useState<Discount | null>(null);
+  // Kasa może usunąć kod z koszyka (serwer uznał go za nieważny) — wtedy znika
+  // i stąd, bez osobnego czyszczenia.
+  const applied = checked?.code === discountCode ? checked : null;
   const [error, setError] = useState<string | null>(null);
   const [checking, setChecking] = useState(false);
 
@@ -38,36 +44,47 @@ export default function OrderSummary({
   // Kod zapamiętany w koszyku sprawdzamy ponownie po wejściu na stronę —
   // jednorazowy kod z newslettera mógł się w międzyczasie zużyć.
   useEffect(() => {
-    if (!discountCode || applied?.code === discountCode) return;
+    if (!discountCode || checked?.code === discountCode) return;
     let active = true;
-    checkDiscountCode(discountCode)
-      .catch(() => null)
-      .then((found) => {
+    checkDiscountCode(discountCode).then(
+      (found) => {
         if (!active) return;
-        setApplied(found);
-        if (found) setCode(found.code);
-        else setDiscountCode(null);
-      });
+        if (found) {
+          setChecked(found);
+          setCode(found.code);
+        } else {
+          setError(`Kod „${discountCode}” nie jest już ważny.`);
+          setDiscountCode(null);
+        }
+      },
+      // Brak połączenia to nie nieważny kod — zostaje w koszyku.
+      () => active && setError(CONNECTION_ERROR),
+    );
     return () => {
       active = false;
     };
-  }, [discountCode, applied?.code, setDiscountCode]);
+  }, [discountCode, checked?.code, setDiscountCode]);
 
   // Kody z newslettera są jednorazowe i leżą w bazie, więc pytamy serwer.
   const handleApply = async (e: React.FormEvent) => {
     e.preventDefault();
-    setChecking(true);
-    const found = await checkDiscountCode(code).catch(() => null);
-    setChecking(false);
-    if (!found) {
-      setApplied(null);
-      setError("Nieprawidłowy kod rabatowy");
-      setDiscountCode(null);
+    setError(null);
+    if (!code.trim()) {
+      setError("Wpisz kod rabatowy.");
       return;
     }
-    setApplied(found);
-    setError(null);
-    setDiscountCode(found.code);
+
+    setChecking(true);
+    try {
+      const found = await checkDiscountCode(code);
+      if (found) setChecked(found);
+      else setError("Ten kod jest nieprawidłowy albo został już wykorzystany.");
+      setDiscountCode(found?.code ?? null);
+    } catch {
+      setError(CONNECTION_ERROR);
+    } finally {
+      setChecking(false);
+    }
   };
 
   return (
@@ -124,10 +141,14 @@ export default function OrderSummary({
             disabled={checking}
             className="shrink-0 border border-black/30 px-4 text-xs tracking-[0.15em] uppercase transition-colors hover:border-black hover:bg-black hover:text-white"
           >
-            Zastosuj
+            {checking ? "…" : "Zastosuj"}
           </button>
         </div>
-        {error && <p className="text-xs text-red-600">{error}</p>}
+        {error && (
+          <p role="alert" className="text-xs text-red-600">
+            {error}
+          </p>
+        )}
         {applied && (
           <p className="text-xs text-black/50">
             Zastosowano kod „{applied.code}” ({applied.label})

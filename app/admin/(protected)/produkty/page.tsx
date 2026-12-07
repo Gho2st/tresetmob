@@ -4,6 +4,7 @@ import { ChevronUp, ChevronDown } from "lucide-react";
 import { getProducts } from "@/lib/products";
 import PriceTag from "@/components/PriceTag";
 import { deleteProduct, moveProduct } from "./actions";
+import DeleteButton from "@/components/admin/DeleteButton";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
 
 export default async function AdminProdukty() {
@@ -109,19 +110,10 @@ export default async function AdminProdukty() {
                   Edytuj
                 </Link>
 
-                <form
-                  action={async () => {
-                    "use server";
-                    await deleteProduct(product.id);
-                  }}
-                >
-                  <button
-                    type="submit"
-                    className="text-xs tracking-widest text-red-700 uppercase underline underline-offset-4 hover:text-red-900"
-                  >
-                    Usuń
-                  </button>
-                </form>
+                <DeleteButton
+                  action={deleteProduct.bind(null, product.id)}
+                  confirm={`Usunąć „${product.title}”? Tego nie da się cofnąć.`}
+                />
               </div>
             </li>
             );

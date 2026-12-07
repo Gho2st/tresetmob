@@ -10,6 +10,7 @@ import {
 } from "@/lib/delivery";
 import InPostGeowidget from "@/components/checkout/InPostGeowidget";
 import OrderSummary from "@/components/OrderSummary";
+import FormAlert from "@/components/FormAlert";
 import { isValidNip } from "@/lib/nip";
 import { createOrder } from "./actions";
 
@@ -46,7 +47,7 @@ function writePendingOrder(number: string) {
 }
 
 export default function Checkout() {
-  const { items, subtotal, discountCode } = useCart();
+  const { items, subtotal, discountCode, setDiscountCode, updatePrices } = useCart();
   const formRef = useRef<HTMLFormElement>(null);
   const [delivery, setDelivery] =
     useState<(typeof DELIVERY_METHODS)[number]["id"]>("kurier");
@@ -57,6 +58,7 @@ export default function Checkout() {
   const [sameAddress, setSameAddress] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [fixInCart, setFixInCart] = useState(false);
   const [termsMissing, setTermsMissing] = useState(false);
 
   // Powrót strzałką z bramki potrafi przywrócić stronę z pamięci przeglądarki
@@ -74,9 +76,10 @@ export default function Checkout() {
     e.preventDefault();
     if (!formRef.current) return;
     setError(null);
+    setFixInCart(false);
 
     if (delivery === "paczkomat" && !point) {
-      setError("Wybierz paczkomat.");
+      setError("Wybierz paczkomat, do którego mamy wysłać zamówienie.");
       return;
     }
 
@@ -92,7 +95,7 @@ export default function Checkout() {
     const address = composeAddress("street", "building", "apartment");
 
     if (isCompany && !isValidNip(field("companyNip"))) {
-      setError("Sprawdź NIP — powinien mieć 10 cyfr.");
+      setError("NIP jest nieprawidłowy — sprawdź, czy wszystkie 10 cyfr się zgadza.");
       return;
     }
 
@@ -123,12 +126,21 @@ export default function Checkout() {
         acceptedTerms: formData.get("acceptTerms") === "on",
         newsletter: formData.get("newsletter") === "on",
         company,
-        items: items.map(({ slug, size, quantity }) => ({ slug, size, quantity })),
+        items: items.map(({ slug, size, quantity, title, priceCents }) => ({
+          slug,
+          size,
+          quantity,
+          title,
+          priceCents,
+        })),
         discountCode,
         previousOrderNumber: readPendingOrder(),
       });
 
       if ("error" in result) {
+        if (result.prices) updatePrices(result.prices);
+        if (result.invalidDiscount) setDiscountCode(null);
+        setFixInCart(Boolean(result.cart));
         setError(result.error);
         setSubmitting(false);
         return;
@@ -140,7 +152,7 @@ export default function Checkout() {
       writePendingOrder(result.orderNumber);
       window.location.href = result.redirectUrl;
     } catch {
-      setError("Nie udało się złożyć zamówienia. Spróbuj ponownie.");
+      setError("Nie udało się złożyć zamówienia. Nic nie zostało pobrane — sprawdź połączenie z internetem i spróbuj ponownie.");
       setSubmitting(false);
     }
   };
@@ -492,7 +504,16 @@ export default function Checkout() {
           >
             {submitting ? "Składanie zamówienia..." : "Zapłać i zamów"}
           </button>
-          {error && <p className="mt-2 text-xs text-red-700">{error}</p>}
+          {error && (
+            <FormAlert>
+              {error}{" "}
+              {fixInCart && (
+                <Link href="/koszyk" className="whitespace-nowrap underline underline-offset-4">
+                  Przejdź do koszyka
+                </Link>
+              )}
+            </FormAlert>
+          )}
         </OrderSummary>
       </div>
     </section>

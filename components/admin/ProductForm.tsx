@@ -2,10 +2,12 @@
 
 import { useRef, useState } from "react";
 import Image from "next/image";
+import FormAlert from "@/components/FormAlert";
 import { unstable_rethrow } from "next/navigation";
 import type { FormResult } from "@/lib/form-result";
 import type { Product } from "@/lib/products";
 import { uploadProductImage } from "./actions";
+import { tooLarge, tooLargeMessage } from "./image-limit";
 
 type ProductFormProps = {
   action: (formData: FormData) => Promise<FormResult>;
@@ -71,7 +73,12 @@ export default function ProductForm({
 
   const addVariant = () => {
     const size = newSize.trim();
-    if (!size || variants.some((v) => v.size === size)) return;
+    if (!size) return;
+    if (variants.some((v) => v.size === size)) {
+      setError(`Rozmiar ${size} jest już na liście.`);
+      return;
+    }
+    setError(null);
     setVariants((prev) => [...prev, { id: crypto.randomUUID(), size, stock: "0" }]);
     setNewSize("");
   };
@@ -86,7 +93,10 @@ export default function ProductForm({
 
   const handleFiles = (files: FileList | null) => {
     if (!files || files.length === 0) return;
-    const next: ImageEntry[] = Array.from(files).map((file) => ({
+    const rejected = Array.from(files).find(tooLarge);
+    setError(rejected ? tooLargeMessage(rejected) : null);
+    const accepted = Array.from(files).filter((file) => !tooLarge(file));
+    const next: ImageEntry[] = accepted.map((file) => ({
       kind: "pending",
       id: crypto.randomUUID(),
       file,
@@ -484,14 +494,7 @@ export default function ProductForm({
         </p>
       </div>
 
-      {error && (
-        <p
-          role="alert"
-          className="border border-red-700/40 bg-red-50 px-4 py-3 text-sm text-red-800"
-        >
-          {error}
-        </p>
-      )}
+      {error && <FormAlert>{error}</FormAlert>}
 
       <button
         type="submit"

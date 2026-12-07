@@ -55,6 +55,8 @@ export const {
     }),
   ],
   session: { strategy: "jwt" },
+  // Bez tego nieudane logowanie kończy się na angielskiej stronie Auth.js.
+  pages: { signIn: "/logowanie", error: "/logowanie" },
   callbacks: {
     // Tożsamość klienta stoi u nas wyłącznie na adresie e-mail: po nim
     // dopasowujemy zamówienia (lib/orders.ts) i sprawdzamy allow-listę admina

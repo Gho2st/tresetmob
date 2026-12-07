@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { signIn, FACEBOOK_ENABLED } from "@/auth";
 import { getLoginImage } from "@/lib/hero";
+import FormAlert from "@/components/FormAlert";
 
 const providerButton =
   "group inline-flex w-full items-center justify-center gap-3 border border-black/30 px-6 py-4 text-sm tracking-[0.15em] transition-colors hover:border-black hover:bg-black hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-black";
@@ -9,9 +10,10 @@ const providerButton =
 export default async function Logowanie({
   searchParams,
 }: {
-  searchParams: Promise<{ blad?: string }>;
+  // `blad` ustawiamy sami, `error` dokleja Auth.js.
+  searchParams: Promise<{ blad?: string; error?: string }>;
 }) {
-  const { blad } = await searchParams;
+  const { blad, error } = await searchParams;
   const loginImage = await getLoginImage();
 
   return (
@@ -45,12 +47,18 @@ export default async function Logowanie({
             </p>
           </div>
 
-          {blad === "brak-emaila" && (
-            <p className="border border-red-700/30 bg-red-50 px-4 py-3 text-xs leading-relaxed text-red-800">
-              Twoje konto na Facebooku nie udostępniło adresu e-mail, a bez
-              niego nie przypiszemy Ci zamówień. Zaloguj się przez Google albo
-              dodaj e-mail w ustawieniach Facebooka i spróbuj ponownie.
-            </p>
+          {blad === "brak-emaila" ? (
+            <FormAlert>
+              Twoje konto nie udostępniło adresu e-mail, a bez niego nie
+              przypiszemy Ci zamówień. Spróbuj ponownie innym kontem.
+            </FormAlert>
+          ) : (
+            error && (
+              <FormAlert>
+                Nie udało się zalogować. Spróbuj ponownie — jeśli to nie pomoże,
+                wybierz inne konto. Zamówienie możesz złożyć też bez logowania.
+              </FormAlert>
+            )
           )}
 
           <div className="flex flex-col gap-3">

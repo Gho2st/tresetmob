@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import Image from "next/image";
+import FormAlert from "@/components/FormAlert";
 import { upload } from "@vercel/blob/client";
 import type { LoginImage } from "@/lib/hero";
 import { updateLoginImage } from "@/app/admin/(protected)/logowanie/actions";
@@ -49,7 +50,7 @@ export default function LoginImageForm({ image }: { image: LoginImage }) {
       handleFile(null);
       setSaved(true);
     } catch {
-      setError("Nie udało się zapisać. Spróbuj ponownie.");
+      setError("Nie udało się zapisać. Sprawdź połączenie i spróbuj ponownie.");
     } finally {
       setSaving(false);
     }
@@ -113,7 +114,7 @@ export default function LoginImageForm({ image }: { image: LoginImage }) {
         </p>
       </div>
 
-      {error && <p className="text-xs text-red-700">{error}</p>}
+      {error && <FormAlert>{error}</FormAlert>}
       {saved && !error && (
         <p className="text-xs text-black/50">Zapisano.</p>
       )}

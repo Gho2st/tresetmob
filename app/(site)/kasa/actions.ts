@@ -20,7 +20,16 @@ import { abandonStaleOrders, abandonSupersededOrder } from "@/lib/orders";
 // Z przeglądarki przyjmujemy tylko CO klient kupuje (slug, rozmiar, ilość) i
 // jaki kod wpisał. Ceny, rabat i sumę liczy serwer z bazy — inaczej podmieniony
 // request mógłby przepuścić zamówienie za dowolną kwotę prosto do bramki.
-type OrderLine = { slug: string; size: string; quantity: number };
+//
+// title i priceCents to wyłącznie to, co klient widział w koszyku: nazwa do
+// komunikatu i cena do wykrycia, że w międzyczasie się zmieniła.
+type OrderLine = {
+  slug: string;
+  size: string;
+  quantity: number;
+  title: string;
+  priceCents: number;
+};
 
 type CreateOrderInput = {
   email: string;
@@ -64,18 +73,35 @@ export async function checkDiscountCode(code: string) {
 
 // Błąd, którego treść można pokazać klientowi. Zwykłe `throw` z Server Action
 // Next na produkcji zamienia na ogólny komunikat, więc te zwracamy jako wartość.
-class CheckoutError extends Error {}
+class CheckoutError extends Error {
+  constructor(
+    message: string,
+    readonly fix: CheckoutFix = {},
+  ) {
+    super(message);
+  }
+}
+
+// Co przeglądarka ma poprawić u siebie, zanim klient spróbuje jeszcze raz.
+type CheckoutFix = {
+  invalidDiscount?: boolean;
+  /** Klient musi coś zmienić w koszyku. */
+  cart?: boolean;
+  prices?: Record<string, number>;
+};
 
 // Najmniejsza kwota, jaką przyjęła bramka HotPay w testach.
 const MIN_PAYMENT_CENTS = 100;
 
 export async function createOrder(
   input: CreateOrderInput,
-): Promise<{ redirectUrl: string; orderNumber: string } | { error: string }> {
+): Promise<
+  { redirectUrl: string; orderNumber: string } | ({ error: string } & CheckoutFix)
+> {
   try {
     return await placeOrder(input);
   } catch (error) {
-    if (error instanceof CheckoutError) return { error: error.message };
+    if (error instanceof CheckoutError) return { error: error.message, ...error.fix };
     throw error;
   }
 }
@@ -94,13 +120,25 @@ async function priceLines(lines: OrderLine[]) {
 
   return lines.map((line) => {
     const product = bySlug.get(line.slug);
-    if (!product) throw new CheckoutError("Produkt nie jest już dostępny.");
+    if (!product) {
+      throw new CheckoutError(
+        `„${line.title}” nie jest już w sprzedaży. Usuń ten produkt z koszyka, żeby złożyć zamówienie.`,
+        { cart: true },
+      );
+    }
     if (!Number.isInteger(line.quantity) || line.quantity < 1 || line.quantity > 99) {
       throw new CheckoutError("Nieprawidłowa ilość.");
     }
     const variant = product.variants.find((v) => v.size === line.size);
-    if (!variant || variant.stock < line.quantity) {
-      throw new CheckoutError(`${product.title} (${line.size}) nie jest dostępny w tej ilości.`);
+    const stock = variant?.stock ?? 0;
+    if (stock < line.quantity) {
+      const name = `„${product.title}” w rozmiarze ${line.size}`;
+      throw new CheckoutError(
+        stock === 0
+          ? `${name} właśnie się wyprzedał. Usuń go z koszyka, żeby złożyć zamówienie.`
+          : `${name}: zostało tylko ${stock} szt. Zmniejsz ilość w koszyku.`,
+        { cart: true },
+      );
     }
 
     return {
@@ -154,10 +192,24 @@ async function placeOrder(input: CreateOrderInput) {
   }
 
   const items = await priceLines(input.items);
+  // Koszyk pamięta ceny z chwili dodania. Bez tego klient widziałby jedną
+  // kwotę w podsumowaniu, a inną dopiero w bramce.
+  if (items.some((item, i) => item.priceCents !== input.items[i].priceCents)) {
+    throw new CheckoutError(
+      "Ceny produktów w Twoim koszyku się zmieniły. Zaktualizowaliśmy podsumowanie — sprawdź kwotę i kliknij ponownie.",
+      { prices: Object.fromEntries(items.map((i) => [i.productSlug, i.priceCents])) },
+    );
+  }
   const subtotalCents = items.reduce((sum, i) => sum + i.priceCents * i.quantity, 0);
   const discount = input.discountCode
     ? await resolveDiscount(input.discountCode)
     : null;
+  if (input.discountCode && !discount) {
+    throw new CheckoutError(
+      `Kod „${input.discountCode}” nie jest już ważny, więc usunęliśmy go z podsumowania. Sprawdź kwotę i kliknij ponownie.`,
+      { invalidDiscount: true },
+    );
+  }
   const discountCents = discount ? Math.round(discountAmount(subtotalCents, discount)) : 0;
   const totalCents = subtotalCents - discountCents + deliveryCost(discount);
   // Rabat pokrywający całość przy darmowej dostawie dałby 0 zł, a takiej

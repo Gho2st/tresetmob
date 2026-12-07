@@ -46,7 +46,7 @@ function generateCode() {
  */
 export async function subscribe(rawEmail: string, source: "stopka" | "kasa") {
   const email = rawEmail.trim().toLowerCase();
-  if (!isValidEmail(email)) return { ok: false as const };
+  if (!isValidEmail(email)) return { ok: false as const, reason: "email" as const };
 
   const existing = await prisma.newsletterSubscriber.findUnique({
     where: { email },
@@ -69,10 +69,18 @@ export async function subscribe(rawEmail: string, source: "stopka" | "kasa") {
       })
     : await prisma.newsletterSubscriber.create({ data: { email, source } });
 
-  await sendNewsletterConfirmEmail(
+  const sent = await sendNewsletterConfirmEmail(
     email,
     `${siteUrl()}/newsletter/potwierdz?token=${subscriber.token}`,
   );
+  if (!sent) {
+    // Mail nie wyszedł, więc limit ponownej wysyłki nie może blokować próby.
+    await prisma.newsletterSubscriber.update({
+      where: { id: subscriber.id },
+      data: { createdAt: new Date(Date.now() - RESEND_AFTER_MS) },
+    });
+    return { ok: false as const, reason: "mail" as const };
+  }
   return { ok: true as const };
 }
 

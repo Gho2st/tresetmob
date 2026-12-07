@@ -17,6 +17,7 @@ export default function AddToCart({
   const { addItem } = useCart();
   const [size, setSize] = useState<string | null>(null);
   const [added, setAdded] = useState(false);
+  const [sizeMissing, setSizeMissing] = useState(false);
   // „Dodano” na przycisku gaśnie po chwili, a link do koszyka zostaje — klient
   // może najpierw spokojnie obejrzeć resztę strony.
   const [inCart, setInCart] = useState(false);
@@ -25,7 +26,10 @@ export default function AddToCart({
   const effectivePriceCents = product.salePriceCents ?? product.priceCents;
 
   const handleAdd = () => {
-    if (!size) return;
+    if (!size) {
+      setSizeMissing(true);
+      return;
+    }
     addItem({
       slug: product.slug,
       title: product.title,
@@ -51,7 +55,10 @@ export default function AddToCart({
               key={v.size}
               type="button"
               disabled={v.stock === 0}
-              onClick={() => setSize(v.size)}
+              onClick={() => {
+                setSize(v.size);
+                setSizeMissing(false);
+              }}
               aria-pressed={size === v.size}
               className={`border px-4 py-2 text-sm transition-colors ${
                 v.stock === 0
@@ -65,14 +72,18 @@ export default function AddToCart({
             </button>
           ))}
         </div>
+        {sizeMissing && (
+          <p role="alert" className="mt-3 text-sm text-red-700">
+            Wybierz rozmiar, żeby dodać produkt do koszyka.
+          </p>
+        )}
       </div>
 
       {inStock ? (
         <button
           type="button"
           onClick={handleAdd}
-          disabled={!size}
-          className="mt-8 w-full bg-black py-4 text-sm tracking-wide text-white uppercase transition-colors hover:bg-neutral-800 disabled:cursor-not-allowed disabled:bg-neutral-300"
+          className="mt-8 w-full bg-black py-4 text-sm tracking-wide text-white uppercase transition-colors hover:bg-neutral-800"
         >
           {added ? "Dodano" : "Dodaj do koszyka"}
         </button>

@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import Image from "next/image";
+import FormAlert from "@/components/FormAlert";
 import { upload } from "@vercel/blob/client";
 import type { HeroMedia } from "@/lib/hero";
 import { updateHero } from "@/app/admin/(protected)/hero/actions";
@@ -14,9 +15,11 @@ export default function HeroForm({ hero }: { hero: HeroMedia }) {
   const [alt, setAlt] = useState(hero.type === "image" ? (hero.alt ?? "") : "");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
 
   const handleFile = (f: File | null) => {
     setFile(f);
+    setSaved(false);
     setPreviewUrl((prev) => {
       if (prev) URL.revokeObjectURL(prev);
       return f ? URL.createObjectURL(f) : null;
@@ -27,9 +30,10 @@ export default function HeroForm({ hero }: { hero: HeroMedia }) {
     e.preventDefault();
     if (!formRef.current) return;
     setError(null);
+    setSaved(false);
 
     if (!file && type !== hero.type) {
-      setError("Dodaj plik pasujący do wybranego typu.");
+      setError(type === "image" ? "Wybierz zdjęcie do wgrania." : "Wybierz wideo do wgrania.");
       return;
     }
 
@@ -48,8 +52,9 @@ export default function HeroForm({ hero }: { hero: HeroMedia }) {
       formData.set("src", src);
       await updateHero(formData);
       handleFile(null);
+      setSaved(true);
     } catch {
-      setError("Nie udało się zapisać. Spróbuj ponownie.");
+      setError("Nie udało się zapisać. Sprawdź połączenie i spróbuj ponownie.");
     } finally {
       setSaving(false);
     }
@@ -145,7 +150,8 @@ export default function HeroForm({ hero }: { hero: HeroMedia }) {
         </div>
       )}
 
-      {error && <p className="text-xs text-red-700">{error}</p>}
+      {error && <FormAlert>{error}</FormAlert>}
+      {saved && !error && <p className="text-xs text-black/50">Zapisano.</p>}
 
       <button
         type="submit"
