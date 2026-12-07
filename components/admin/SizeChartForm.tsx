@@ -2,13 +2,15 @@
 
 import { useState } from "react";
 import Image from "next/image";
+import { unstable_rethrow } from "next/navigation";
+import type { FormResult } from "@/lib/form-result";
 import type { SizeChartData } from "@/lib/size-charts";
 import SizeChartTable from "@/components/product/SizeChartTable";
 import { DEFAULT_SIZE_CHART_ILLUSTRATION } from "@/lib/size-chart-defaults";
 import { uploadProductImage } from "./actions";
 
 type SizeChartFormProps = {
-  action: (formData: FormData) => void | Promise<void>;
+  action: (formData: FormData) => Promise<FormResult>;
   chart?: SizeChartData;
 };
 
@@ -164,9 +166,16 @@ export default function SizeChartForm({ action, chart }: SizeChartFormProps) {
       }),
     );
 
-    // Od tego miejsca nie łapiemy błędów — akcje kończą się redirectem,
-    // który celowo musi przelecieć dalej, nie zostać złapany.
-    await action(formData);
+    try {
+      const result = await action(formData);
+      if (!result) return;
+      setError(result.error);
+    } catch (err) {
+      // Udany zapis kończy się redirectem, a ten Next realizuje wyjątkiem.
+      unstable_rethrow(err);
+      setError("Nie udało się zapisać. Sprawdź połączenie i spróbuj ponownie.");
+    }
+    setSaving(false);
   };
 
   const hasCustomIllustration = Boolean(pending ?? illustration);
@@ -368,7 +377,14 @@ export default function SizeChartForm({ action, chart }: SizeChartFormProps) {
         <SizeChartTable sizes={columns.map((c) => c.label)} rows={rows} />
       </div>
 
-      {error && <p className="text-xs text-red-700">{error}</p>}
+      {error && (
+        <p
+          role="alert"
+          className="max-w-xl border border-red-700/40 bg-red-50 px-4 py-3 text-sm text-red-800"
+        >
+          {error}
+        </p>
+      )}
 
       <button
         type="submit"

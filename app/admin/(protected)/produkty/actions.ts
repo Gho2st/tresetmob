@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { revalidateStore } from "@/lib/store-cache";
 import { requireAdmin } from "@/lib/admin";
 import { prisma } from "@/lib/prisma";
+import { FormError, formResult, type FormResult } from "@/lib/form-result";
 import { effectivePriceCents } from "@/lib/price-history";
 
 function parseCents(raw: FormDataEntryValue | null): number | null {
@@ -54,25 +55,29 @@ function readProductFields(formData: FormData) {
     .filter((v) => v.size.length > 0);
 
   if (!title || !slug || !description) {
-    throw new Error("Tytuł, slug i opis są wymagane.");
+    throw new FormError("Tytuł, slug i opis są wymagane.");
   }
   if (!priceCents || priceCents <= 0) {
-    throw new Error("Podaj poprawną cenę.");
+    throw new FormError("Podaj poprawną cenę.");
   }
   if (salePriceCents !== null && (salePriceCents <= 0 || salePriceCents >= priceCents)) {
-    throw new Error("Cena promocyjna musi być dodatnia i niższa od zwykłej ceny.");
+    throw new FormError("Cena promocyjna musi być dodatnia i niższa od zwykłej ceny.");
   }
   if (!releasedAt) {
-    throw new Error("Podaj datę premiery.");
+    throw new FormError("Podaj datę premiery.");
   }
   if (images.length === 0) {
-    throw new Error("Dodaj co najmniej jedno zdjęcie.");
+    throw new FormError("Dodaj co najmniej jedno zdjęcie.");
   }
   if (variants.length === 0) {
-    throw new Error("Dodaj co najmniej jeden rozmiar.");
+    throw new FormError("Dodaj co najmniej jeden rozmiar.");
   }
   if (variants.some((v) => !Number.isFinite(v.stock) || v.stock < 0)) {
-    throw new Error("Stan magazynowy musi być liczbą nieujemną.");
+    throw new FormError("Stan magazynowy musi być liczbą nieujemną.");
+  }
+
+  if (new Set(variants.map((v) => v.size)).size !== variants.length) {
+    throw new FormError("Ten sam rozmiar jest dodany dwa razy.");
   }
 
   return {
@@ -89,57 +94,71 @@ function readProductFields(formData: FormData) {
   };
 }
 
+const SAVE_ERRORS = {
+  duplicate: "Produkt z takim slugiem już istnieje — zmień slug.",
+  missing: "Ten produkt został w międzyczasie usunięty.",
+};
+
 function revalidateCatalog(slug?: string) {
   revalidateStore();
   revalidatePath("/admin/produkty");
   if (slug) revalidatePath(`/produkty/${slug}`);
 }
 
-export async function createProduct(formData: FormData) {
+export async function createProduct(formData: FormData): Promise<FormResult> {
   await requireAdmin();
-  const { variants, ...data } = readProductFields(formData);
 
-  await prisma.product.create({
-    data: {
-      ...data,
-      variants: { create: variants },
-      priceHistory: { create: { priceCents: effectivePriceCents(data) } },
-    },
-  });
-  revalidateCatalog(data.slug);
-  redirect("/admin/produkty");
-}
+  return formResult(async () => {
+    const { variants, ...data } = readProductFields(formData);
 
-export async function updateProduct(id: string, formData: FormData) {
-  await requireAdmin();
-  const { variants, ...data } = readProductFields(formData);
-
-  // Do historii trafia tylko faktyczna zmiana ceny — zapis samego opisu czy
-  // stanów nie może wyglądać jak nowa obniżka.
-  const current = await prisma.product.findUnique({
-    where: { id },
-    select: { priceCents: true, salePriceCents: true },
-  });
-  const newPrice = effectivePriceCents(data);
-  const priceChanged = !current || effectivePriceCents(current) !== newPrice;
-
-  // Warianty zastępowane w całości (usuń + utwórz od nowa) — prościej niż
-  // diffowanie zmian rozmiar-po-rozmiarze, bezpieczne dzięki $transaction.
-  await prisma.$transaction([
-    prisma.productVariant.deleteMany({ where: { productId: id } }),
-    prisma.product.update({
-      where: { id },
+    await prisma.product.create({
       data: {
         ...data,
         variants: { create: variants },
-        ...(priceChanged && {
-          priceHistory: { create: { priceCents: newPrice } },
-        }),
+        priceHistory: { create: { priceCents: effectivePriceCents(data) } },
       },
-    }),
-  ]);
-  revalidateCatalog(data.slug);
-  redirect("/admin/produkty");
+    });
+    revalidateCatalog(data.slug);
+    redirect("/admin/produkty");
+  }, SAVE_ERRORS);
+}
+
+export async function updateProduct(
+  id: string,
+  formData: FormData,
+): Promise<FormResult> {
+  await requireAdmin();
+
+  return formResult(async () => {
+    const { variants, ...data } = readProductFields(formData);
+
+    // Do historii trafia tylko faktyczna zmiana ceny — zapis samego opisu czy
+    // stanów nie może wyglądać jak nowa obniżka.
+    const current = await prisma.product.findUnique({
+      where: { id },
+      select: { priceCents: true, salePriceCents: true },
+    });
+    const newPrice = effectivePriceCents(data);
+    const priceChanged = !current || effectivePriceCents(current) !== newPrice;
+
+    // Warianty zastępowane w całości (usuń + utwórz od nowa) — prościej niż
+    // diffowanie zmian rozmiar-po-rozmiarze, bezpieczne dzięki $transaction.
+    await prisma.$transaction([
+      prisma.productVariant.deleteMany({ where: { productId: id } }),
+      prisma.product.update({
+        where: { id },
+        data: {
+          ...data,
+          variants: { create: variants },
+          ...(priceChanged && {
+            priceHistory: { create: { priceCents: newPrice } },
+          }),
+        },
+      }),
+    ]);
+    revalidateCatalog(data.slug);
+    redirect("/admin/produkty");
+  }, SAVE_ERRORS);
 }
 
 export async function deleteProduct(id: string) {

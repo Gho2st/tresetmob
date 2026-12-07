@@ -18,9 +18,8 @@ export default function OrderStatusSelect({
       value={status}
       disabled={isPending}
       onChange={(e) =>
-        startTransition(() => {
-          updateOrderStatus(orderId, e.target.value);
-        })
+        // Zwrócona obietnica — bez niej błąd zapisu przepadłby po cichu.
+        startTransition(() => updateOrderStatus(orderId, e.target.value))
       }
       className="border border-black/20 bg-white px-3 py-1.5 text-xs tracking-widest uppercase focus:border-black focus:outline-none disabled:opacity-50"
     >

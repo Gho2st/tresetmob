@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { revalidateStore } from "@/lib/store-cache";
 import { requireAdmin } from "@/lib/admin";
 import { prisma } from "@/lib/prisma";
+import { FormError, formResult, type FormResult } from "@/lib/form-result";
 import { parseRows } from "@/lib/size-charts";
 
 function readSizeChartFields(formData: FormData) {
@@ -16,7 +17,7 @@ function readSizeChartFields(formData: FormData) {
   try {
     table = JSON.parse(String(formData.get("table") ?? "{}"));
   } catch {
-    throw new Error("Nieprawidłowe dane tabeli.");
+    throw new FormError("Nieprawidłowe dane tabeli.");
   }
 
   const rawSizes = Array.isArray(table.sizes)
@@ -33,9 +34,9 @@ function readSizeChartFields(formData: FormData) {
     }))
     .filter((row) => row.label);
 
-  if (!name) throw new Error("Podaj nazwę tabeli.");
-  if (sizes.length === 0) throw new Error("Dodaj co najmniej jeden rozmiar.");
-  if (rows.length === 0) throw new Error("Dodaj co najmniej jeden wymiar.");
+  if (!name) throw new FormError("Podaj nazwę tabeli.");
+  if (sizes.length === 0) throw new FormError("Dodaj co najmniej jeden rozmiar.");
+  if (rows.length === 0) throw new FormError("Dodaj co najmniej jeden wymiar.");
 
   return { name, illustration, note, sizes, rows };
 }
@@ -46,22 +47,33 @@ function revalidateSizeCharts() {
   revalidatePath("/admin/tabele-rozmiarow");
 }
 
-export async function createSizeChart(formData: FormData) {
+export async function createSizeChart(formData: FormData): Promise<FormResult> {
   await requireAdmin();
-  const data = readSizeChartFields(formData);
 
-  await prisma.sizeChart.create({ data });
-  revalidateSizeCharts();
-  redirect("/admin/tabele-rozmiarow");
+  return formResult(async () => {
+    const data = readSizeChartFields(formData);
+
+    await prisma.sizeChart.create({ data });
+    revalidateSizeCharts();
+    redirect("/admin/tabele-rozmiarow");
+  });
 }
 
-export async function updateSizeChart(id: string, formData: FormData) {
+export async function updateSizeChart(
+  id: string,
+  formData: FormData,
+): Promise<FormResult> {
   await requireAdmin();
-  const data = readSizeChartFields(formData);
 
-  await prisma.sizeChart.update({ where: { id }, data });
-  revalidateSizeCharts();
-  redirect("/admin/tabele-rozmiarow");
+  return formResult(async () => {
+    const data = readSizeChartFields(formData);
+
+    await prisma.sizeChart.update({ where: { id }, data });
+    revalidateSizeCharts();
+    redirect("/admin/tabele-rozmiarow");
+  }, {
+    missing: "Ta tabela została w międzyczasie usunięta.",
+  });
 }
 
 export async function deleteSizeChart(id: string) {

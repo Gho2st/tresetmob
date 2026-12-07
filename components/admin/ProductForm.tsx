@@ -2,11 +2,13 @@
 
 import { useRef, useState } from "react";
 import Image from "next/image";
+import { unstable_rethrow } from "next/navigation";
+import type { FormResult } from "@/lib/form-result";
 import type { Product } from "@/lib/products";
 import { uploadProductImage } from "./actions";
 
 type ProductFormProps = {
-  action: (formData: FormData) => void | Promise<void>;
+  action: (formData: FormData) => Promise<FormResult>;
   product?: Omit<Product, "lowestPriceCents" | "priceSince">;
   sizeCharts: { id: string; name: string }[];
 };
@@ -135,6 +137,17 @@ export default function ProductForm({
     e.preventDefault();
     if (!formRef.current) return;
     setError(null);
+
+    // Serwer sprawdza to samo, ale dopiero po wgraniu zdjęć.
+    if (variants.length === 0) {
+      setError("Dodaj co najmniej jeden rozmiar.");
+      return;
+    }
+    if (images.length === 0) {
+      setError("Dodaj co najmniej jedno zdjęcie.");
+      return;
+    }
+
     setSaving(true);
 
     let orderedUrls: string[];
@@ -162,9 +175,28 @@ export default function ProductForm({
       formData.append("imageAlts", images[index].alt.trim());
     });
 
-    // Od tego miejsca nie łapiemy błędów — createProduct/updateProduct kończą
-    // się redirectem, który celowo musi przelecieć dalej, nie zostać złapany.
-    await action(formData);
+    // Zdjęcia są już wgrane — gdyby zapis się nie udał, ponowna próba nie może
+    // wysyłać ich drugi raz.
+    const urlById = new Map(images.map((entry, i) => [entry.id, orderedUrls[i]]));
+    setImages((prev) =>
+      prev.map((entry) => {
+        const url = urlById.get(entry.id);
+        if (entry.kind === "existing" || !url) return entry;
+        URL.revokeObjectURL(entry.previewUrl);
+        return { kind: "existing", id: entry.id, url, alt: entry.alt };
+      }),
+    );
+
+    try {
+      const result = await action(formData);
+      if (!result) return;
+      setError(result.error);
+    } catch (err) {
+      // Udany zapis kończy się redirectem, a ten Next realizuje wyjątkiem.
+      unstable_rethrow(err);
+      setError("Nie udało się zapisać. Sprawdź połączenie i spróbuj ponownie.");
+    }
+    setSaving(false);
   };
 
   return (
@@ -450,8 +482,16 @@ export default function ProductForm({
         <p className="text-xs text-black/40">
           Zdjęcia wgrają się dopiero po kliknięciu „Zapisz produkt”.
         </p>
-        {error && <p className="text-xs text-red-700">{error}</p>}
       </div>
+
+      {error && (
+        <p
+          role="alert"
+          className="border border-red-700/40 bg-red-50 px-4 py-3 text-sm text-red-800"
+        >
+          {error}
+        </p>
+      )}
 
       <button
         type="submit"
