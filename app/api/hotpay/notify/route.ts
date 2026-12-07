@@ -1,5 +1,5 @@
 import { NextResponse, after } from "next/server";
-import { revalidatePath } from "next/cache";
+import { revalidateStore } from "@/lib/store-cache";
 import { prisma } from "@/lib/prisma";
 import {
   parseHotpayAmount,
@@ -68,6 +68,8 @@ export async function POST(request: Request) {
     });
 
     if (paid) {
+      // Stany magazynowe widać na stronach produktów i w sklepie, nie tylko w panelu.
+      revalidateStore();
       // Jednorazowy kod z newslettera zużywa dopiero opłacone zamówienie —
       // porzucona płatność nie może go „spalić”.
       await markNewsletterCodeUsed(order.discountCode);
@@ -80,9 +82,6 @@ export async function POST(request: Request) {
     });
   }
   // PENDING — nic nie robimy, czekamy na kolejną notyfikację.
-
-  // Stany magazynowe widać na stronach produktów i w sklepie, nie tylko w panelu.
-  revalidatePath("/", "layout");
 
   return new NextResponse("OK", { status: 200 });
 }

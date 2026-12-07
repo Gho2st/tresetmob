@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import ProductGrid from "@/components/items/ProductGrid";
 import CatalogFilters from "@/components/catalog/CatalogFilters";
-import { getProducts } from "@/lib/products";
+import { getStoreProducts } from "@/lib/products";
 import {
   availableSizes,
   filterAndSortProducts,
@@ -29,7 +29,7 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
 
 export default async function Sklep({ searchParams }: Props) {
   const params = parseCatalogParams(await searchParams);
-  const products = await getProducts();
+  const products = await getStoreProducts();
   const filtered = filterAndSortProducts(products, params);
 
   return (

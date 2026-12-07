@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { revalidateStore } from "@/lib/store-cache";
 import { requireAdmin } from "@/lib/admin";
 import { prisma } from "@/lib/prisma";
 
@@ -24,8 +25,6 @@ export async function updateHero(formData: FormData) {
     create: { id: "singleton", type, src, alt: alt || null },
   });
 
-  // "/" jako sam literal path czasem nie odświeża cache'u ISR na Vercelu przy
-  // wizytach spoza sesji, która wywołała akcję — "layout" wymusza pełną inwalidację.
-  revalidatePath("/", "layout");
+  revalidateStore();
   revalidatePath("/admin/hero");
 }

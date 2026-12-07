@@ -6,8 +6,10 @@ import Checkout from "./Checkout";
 
 export default async function Kasa() {
   const { maintenance, maintenanceMessage } = await getShopSettings();
-  // Admin przechodzi dalej, żeby w czasie prac móc testować płatności.
-  const session = maintenance ? await auth() : null;
+  // Admin przechodzi dalej, żeby w czasie prac móc testować płatności. Sesję
+  // czytamy zawsze — warunkowo strona zbudowałaby się jako statyczna i wywaliła
+  // dopiero po włączeniu trybu prac.
+  const session = await auth();
 
   if (maintenance && !isAdminEmail(session?.user?.email)) {
     return (

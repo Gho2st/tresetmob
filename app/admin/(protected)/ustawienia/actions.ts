@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidateStore } from "@/lib/store-cache";
 import { requireAdmin } from "@/lib/admin";
 import { saveShopSettings } from "@/lib/shop-settings";
 
@@ -13,5 +13,5 @@ export async function updateShopSettings(formData: FormData) {
   });
 
   // Pasek siedzi w layoucie sklepu, więc odświeżamy wszystkie strony naraz.
-  revalidatePath("/", "layout");
+  revalidateStore();
 }

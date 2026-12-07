@@ -9,19 +9,18 @@ import { prisma } from "@/lib/prisma";
 const ABANDON_AFTER_MS = 60 * 60 * 1000;
 
 /**
- * Woła to cron co kwadrans (app/api/cron/abandon-orders) oraz każdy odczyt
- * zamówień, żeby panel i konto klienta były dokładne także między przebiegami.
- * Jedno updateMany — przy braku starych zamówień nic nie zmienia.
+ * Wołane przy każdym odczycie zamówień i przy składaniu nowego. Celowo bez
+ * crona: budziłby bazę całą dobę, a status nikogo nie obchodzi, dopóki ktoś
+ * na zamówienia nie patrzy.
  */
 export async function abandonStaleOrders() {
-  const { count } = await prisma.order.updateMany({
+  await prisma.order.updateMany({
     where: {
       paymentStatus: "oczekuje",
       createdAt: { lt: new Date(Date.now() - ABANDON_AFTER_MS) },
     },
     data: { paymentStatus: "porzucone" },
   });
-  return count;
 }
 
 /**

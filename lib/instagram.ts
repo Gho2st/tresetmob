@@ -4,9 +4,10 @@ import { prisma } from "@/lib/prisma";
 const TOKEN_ID = "singleton";
 const GRAPH = "https://graph.instagram.com";
 
-// Zdjęcie z sekcji socialowej odświeża się raz na godzinę — Instagram nie jest
-// treścią, dla której warto odpytywać API przy każdym wejściu na stronę.
-const REVALIDATE_SECONDS = 3600;
+// Zdjęcie z sekcji socialowej odświeża się co 6 godzin. Ten czas wyznacza też,
+// jak często regeneruje się strona główna, a każda regeneracja czyta token
+// z bazy i ją budzi — dlatego nie częściej.
+const REVALIDATE_SECONDS = 6 * 60 * 60;
 
 export type InstagramPost = {
   imageUrl: string;

@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { revalidateStore } from "@/lib/store-cache";
 import { requireAdmin } from "@/lib/admin";
 import { prisma } from "@/lib/prisma";
 import { effectivePriceCents } from "@/lib/price-history";
@@ -89,10 +90,7 @@ function readProductFields(formData: FormData) {
 }
 
 function revalidateCatalog(slug?: string) {
-  // "/" jako sam literal path czasem nie odświeża cache'u ISR na Vercelu przy
-  // wizytach spoza sesji, która wywołała akcję — "layout" wymusza pełną inwalidację.
-  revalidatePath("/", "layout");
-  revalidatePath("/sklep");
+  revalidateStore();
   revalidatePath("/admin/produkty");
   if (slug) revalidatePath(`/produkty/${slug}`);
 }

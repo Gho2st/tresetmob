@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { revalidateStore } from "@/lib/store-cache";
 import { requireAdmin } from "@/lib/admin";
 import { prisma } from "@/lib/prisma";
 import { parseRows } from "@/lib/size-charts";
@@ -41,7 +42,7 @@ function readSizeChartFields(formData: FormData) {
 
 function revalidateSizeCharts() {
   // Tabele wyświetlają się na stronach produktów — odświeżamy cały sklep.
-  revalidatePath("/", "layout");
+  revalidateStore();
   revalidatePath("/admin/tabele-rozmiarow");
 }
 

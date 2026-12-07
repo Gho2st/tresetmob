@@ -1,9 +1,9 @@
 import type { MetadataRoute } from "next";
-import { getProducts } from "@/lib/products";
+import { getStoreProducts } from "@/lib/products";
 import { SITE_URL } from "@/lib/contact";
 
-// Odświeżana razem z katalogiem — nowy produkt trafia do mapy najpóźniej po godzinie.
-export const revalidate = 3600;
+// Zmiana w panelu odświeża mapę od razu (revalidateStore), doba to tylko zapas.
+export const revalidate = 86400;
 
 const STATIC_PAGES = [
   { path: "", priority: 1 },
@@ -15,7 +15,7 @@ const STATIC_PAGES = [
 ];
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const products = await getProducts();
+  const products = await getStoreProducts();
 
   return [
     ...STATIC_PAGES.map(({ path, priority }) => ({

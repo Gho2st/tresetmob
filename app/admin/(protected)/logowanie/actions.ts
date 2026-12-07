@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { revalidateStore } from "@/lib/store-cache";
 import { requireAdmin } from "@/lib/admin";
 import { prisma } from "@/lib/prisma";
 import { LOGIN_IMAGE_KEY } from "@/lib/hero";
@@ -21,6 +22,6 @@ export async function updateLoginImage(formData: FormData) {
     create: { id: LOGIN_IMAGE_KEY, type: "image", src, alt: alt || null },
   });
 
-  revalidatePath("/logowanie");
+  revalidateStore();
   revalidatePath("/admin/logowanie");
 }

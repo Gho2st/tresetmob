@@ -6,7 +6,7 @@ import { SITE_URL } from "@/lib/contact";
 import { SOCIAL_LINKS } from "@/lib/social";
 import { BRAND, jsonLd } from "@/lib/seo";
 
-export const revalidate = 3600;
+export const revalidate = 86400;
 
 export const metadata: Metadata = {
   alternates: { canonical: "/" },

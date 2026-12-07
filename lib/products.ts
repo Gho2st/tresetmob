@@ -2,6 +2,7 @@ import "server-only";
 import { prisma } from "@/lib/prisma";
 import { lowestPriceBeforeReduction } from "@/lib/price-history";
 import { sortBySize } from "@/lib/sizes";
+import { cacheForStore } from "@/lib/store-cache";
 import type {
   Prisma,
   Product as PrismaProduct,
@@ -48,7 +49,22 @@ export async function getProducts() {
   return products.map(withLowestPrice);
 }
 
-export async function getProduct(slug: string) {
-  const product = await prisma.product.findUnique({ where: { slug }, include });
-  return product ? withLowestPrice(product) : null;
+const loadStoreProducts = cacheForStore("products", getProducts);
+
+/** Katalog dla publicznych stron — z cache'u (lib/store-cache.ts). */
+export async function getStoreProducts(): Promise<Product[]> {
+  const products = await loadStoreProducts();
+  return products.map((product) => ({
+    ...product,
+    createdAt: new Date(product.createdAt),
+    updatedAt: new Date(product.updatedAt),
+    releasedAt: new Date(product.releasedAt),
+    priceSince: product.priceSince && new Date(product.priceSince),
+  }));
+}
+
+// Z całego katalogu, a nie osobnym zapytaniem — dzięki temu boty trafiające na
+// nieistniejące produkty nie budzą bazy.
+export async function getStoreProduct(slug: string) {
+  return (await getStoreProducts()).find((product) => product.slug === slug) ?? null;
 }

@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { getProduct, getProducts } from "@/lib/products";
+import { getStoreProduct, getStoreProducts } from "@/lib/products";
 import { getSizeChart } from "@/lib/size-charts";
 import PriceTag from "@/components/PriceTag";
 import AddToCart from "@/components/AddToCart";
@@ -9,18 +9,18 @@ import { productImages } from "@/lib/product-images";
 import { SITE_URL } from "@/lib/contact";
 import { BRAND, jsonLd, metaDescription } from "@/lib/seo";
 
-export const revalidate = 3600;
+export const revalidate = 86400;
 
 type Params = { params: Promise<{ slug: string }> };
 
 export async function generateStaticParams() {
-  const products = await getProducts();
+  const products = await getStoreProducts();
   return products.map(({ slug }) => ({ slug }));
 }
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { slug } = await params;
-  const product = await getProduct(slug);
+  const product = await getStoreProduct(slug);
 
   if (!product) return { title: "Nie znaleziono produktu", robots: { index: false } };
 
@@ -40,7 +40,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 
 export default async function ProductPage({ params }: Params) {
   const { slug } = await params;
-  const product = await getProduct(slug);
+  const product = await getStoreProduct(slug);
 
   if (!product) notFound();
 
