@@ -6,6 +6,7 @@ import { formatPrice, type CartItem } from "@/lib/cart";
 import {
   discountAmount as calcDiscountAmount,
   deliveryCost,
+  meetsMinimum,
   type Discount,
 } from "@/lib/discounts";
 import { checkDiscountCode } from "@/app/(site)/kasa/actions";
@@ -38,7 +39,8 @@ export default function OrderSummary({
   const [checking, setChecking] = useState(false);
 
   const discount = applied ? Math.round(calcDiscountAmount(subtotal, applied)) : 0;
-  const delivery = deliveryCost(applied);
+  const delivery = deliveryCost(applied, subtotal);
+  const belowMinimum = applied !== null && !meetsMinimum(subtotal, applied);
   const total = Math.max(subtotal - discount, 0) + delivery;
 
   // Kod zapamiętany w koszyku sprawdzamy ponownie po wejściu na stronę —
@@ -152,6 +154,13 @@ export default function OrderSummary({
         {applied && (
           <p className="text-xs text-black/50">
             Zastosowano kod „{applied.code}” ({applied.label})
+          </p>
+        )}
+        {/* Kod zostaje w koszyku — zadziała sam, gdy klient dobierze produkty. */}
+        {belowMinimum && (
+          <p className="text-xs text-amber-700">
+            Kod działa od {formatPrice(applied.minOrderCents ?? 0)} w koszyku —
+            brakuje {formatPrice((applied.minOrderCents ?? 0) - subtotal)}.
           </p>
         )}
       </form>

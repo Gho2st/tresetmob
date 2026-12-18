@@ -190,3 +190,21 @@ model ShopSettings {
   maintenanceMessage String?
   updatedAt          DateTime @updatedAt
 }
+
+// Kody rabatowe zarządzane z panelu. Kody z newslettera (NEWS-…) to osobny,
+// jednorazowy mechanizm w NewsletterSubscriber — tu ich nie ma.
+model DiscountCode {
+  id            String    @id @default(cuid())
+  code          String    @unique // zawsze wielkimi literami
+  type          String // "percent" | "amount" | "shipping"
+  // Procent dla "percent", grosze dla "amount", 0 dla "shipping".
+  value         Int
+  active        Boolean   @default(true)
+  minOrderCents Int?
+  // Ile razy kod może zostać użyty łącznie; null = bez limitu.
+  usageLimit    Int?
+  // Liczone przy opłaceniu zamówienia, nie przy jego złożeniu.
+  usedCount     Int       @default(0)
+  validUntil    DateTime?
+  createdAt     DateTime  @default(now())
+}

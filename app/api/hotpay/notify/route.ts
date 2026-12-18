@@ -8,6 +8,7 @@ import {
 } from "@/lib/hotpay";
 import { sendOrderConfirmationEmail } from "@/lib/mail";
 import { markNewsletterCodeUsed } from "@/lib/newsletter";
+import { markDiscountCodeUsed } from "@/lib/discount-codes";
 
 export async function POST(request: Request) {
   const formData = await request.formData();
@@ -73,6 +74,8 @@ export async function POST(request: Request) {
       // Jednorazowy kod z newslettera zużywa dopiero opłacone zamówienie —
       // porzucona płatność nie może go „spalić”.
       await markNewsletterCodeUsed(order.discountCode);
+      // Kody z panelu liczą użycia tak samo — dopiero po opłaceniu.
+      await markDiscountCodeUsed(order.discountCode);
       after(() => sendOrderConfirmationEmail({ ...order, paymentStatus: "oplacone" }));
     }
   } else if (fields.STATUS === "FAILURE") {

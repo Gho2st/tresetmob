@@ -2,12 +2,14 @@
 
 import { prisma } from "@/lib/prisma";
 import {
-  findDiscount,
   discountAmount,
+  meetsMinimum,
   deliveryCost,
   type Discount,
 } from "@/lib/discounts";
 import { findNewsletterDiscount, subscribe } from "@/lib/newsletter";
+import { findDiscountCode } from "@/lib/discount-codes";
+import { formatPrice } from "@/lib/cart";
 import { after } from "next/server";
 import { initHotpayPayment, siteUrl } from "@/lib/hotpay";
 import { auth } from "@/auth";
@@ -58,9 +60,9 @@ type CreateOrderInput = {
   previousOrderNumber?: string | null;
 };
 
-/** Stałe kody z lib/discounts.ts albo jednorazowy kod z newslettera. */
+/** Kod z panelu albo jednorazowy kod z newslettera. */
 async function resolveDiscount(code: string): Promise<Discount | null> {
-  return findDiscount(code) ?? (await findNewsletterDiscount(code));
+  return (await findDiscountCode(code)) ?? (await findNewsletterDiscount(code));
 }
 
 /**
@@ -210,8 +212,15 @@ async function placeOrder(input: CreateOrderInput) {
       { invalidDiscount: true },
     );
   }
+  // Podsumowanie nie nalicza rabatu poniżej progu, więc tu tylko łapiemy
+  // koszyk zmieniony w innej karcie po zastosowaniu kodu.
+  if (discount && !meetsMinimum(subtotalCents, discount)) {
+    throw new CheckoutError(
+      `Kod „${discount.code}” działa od ${formatPrice(discount.minOrderCents ?? 0)} w koszyku. Dodaj produkty albo usuń kod.`,
+    );
+  }
   const discountCents = discount ? Math.round(discountAmount(subtotalCents, discount)) : 0;
-  const totalCents = subtotalCents - discountCents + deliveryCost(discount);
+  const totalCents = subtotalCents - discountCents + deliveryCost(discount, subtotalCents);
   // Rabat pokrywający całość przy darmowej dostawie dałby 0 zł, a takiej
   // płatności bramka nie przyjmie — lepiej powiedzieć to klientowi wprost.
   if (totalCents < MIN_PAYMENT_CENTS) {

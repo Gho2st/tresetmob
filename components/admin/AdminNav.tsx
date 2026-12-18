@@ -11,12 +11,14 @@ import {
   Ruler,
   Settings,
   ShoppingBag,
+  TicketPercent,
 } from "lucide-react";
 
 const LINKS = [
   { href: "/admin", label: "Podsumowanie", Icon: LayoutDashboard },
   { href: "/admin/zamowienia", label: "Zamówienia", Icon: ShoppingBag },
   { href: "/admin/produkty", label: "Produkty", Icon: Package },
+  { href: "/admin/kody-rabatowe", label: "Kody rabatowe", Icon: TicketPercent },
   { href: "/admin/tabele-rozmiarow", label: "Tabele rozmiarów", Icon: Ruler },
   { href: "/admin/newsletter", label: "Newsletter", Icon: Mail },
   { href: "/admin/hero", label: "Hero", Icon: ImageIcon },
