@@ -23,6 +23,7 @@ const SECTIONS = [
       "Dane subskrybenta newslettera: adres e-mail, źródło zapisu (formularz w stopce lub w kasie), daty zapisu, potwierdzenia i ewentualnego wypisania się, a także przydzielony kod rabatowy i informacja o jego wykorzystaniu.",
       "Dane podawane przy zwrocie, wymianie lub reklamacji: dane z formularza zwrotu, w tym numer rachunku bankowego, jeśli zostanie wskazany.",
       "Dane techniczne: adres IP, informacje o urządzeniu i przeglądarce, zbierane automatycznie w celu prawidłowego działania Sklepu.",
+      "Dane statystyczne (tylko za zgodą): informacje o odwiedzanych stronach, czasie wizyty, źródle wejścia, przybliżonej lokalizacji oraz urządzeniu i przeglądarce, zbierane przez Google Analytics.",
     ],
   },
   {
@@ -30,6 +31,7 @@ const SECTIONS = [
     body: [
       "Dane przetwarzane są w celu realizacji Zamówień i umowy sprzedaży, w tym wysyłki potwierdzeń i informacji o statusie Zamówienia (art. 6 ust. 1 lit. b RODO), obsługi konta i historii Zamówień (art. 6 ust. 1 lit. b RODO), wypełnienia obowiązków prawnych, w tym podatkowych i związanych z reklamacjami (art. 6 ust. 1 lit. c RODO), oraz obsługi zwrotów, wymian i kontaktu z Użytkownikiem (art. 6 ust. 1 lit. f RODO — prawnie uzasadniony interes Administratora).",
       "Dane subskrybentów newslettera przetwarzane są w celu wysyłki newslettera na podstawie zgody (art. 6 ust. 1 lit. a RODO), a po jej wycofaniu — w celu wykazania, że zgoda była udzielona i wycofana (art. 6 ust. 1 lit. f RODO).",
+      "Dane statystyczne przetwarzane są w celu analizy ruchu i ulepszania Sklepu, wyłącznie na podstawie zgody wyrażonej w banerze cookies (art. 6 ust. 1 lit. a RODO).",
     ],
   },
   {
@@ -45,7 +47,7 @@ const SECTIONS = [
   {
     title: "5. Odbiorcy danych",
     body: [
-      "Dane mogą być udostępniane podmiotom, które pomagają prowadzić Sklep: dostawcy hostingu (Vercel), bazy danych (Neon), operatorowi płatności online, firmie InPost w celu realizacji dostawy, dostawcy poczty e-mail w celu wysyłki wiadomości o Zamówieniu i newslettera oraz Google w zakresie logowania do konta.",
+      "Dane mogą być udostępniane podmiotom, które pomagają prowadzić Sklep: dostawcy hostingu (Vercel), bazy danych (Neon), operatorowi płatności online, firmie InPost w celu realizacji dostawy, dostawcy poczty e-mail w celu wysyłki wiadomości o Zamówieniu i newslettera oraz Google w zakresie logowania do konta i — za zgodą — statystyk Google Analytics (Google Ireland Limited).",
       "Dane nie są przekazywane poza Europejski Obszar Gospodarczy poza przypadkami wynikającymi z lokalizacji ww. dostawców usług, którzy zapewniają zgodność z RODO.",
     ],
   },
@@ -69,6 +71,8 @@ const SECTIONS = [
     title: "8. Pliki cookies",
     body: [
       "Sklep wykorzystuje pliki cookies i pamięć przeglądarki niezbędne do jego prawidłowego działania, m.in. do utrzymania sesji logowania oraz zawartości koszyka.",
+      "Za zgodą Sklep wykorzystuje także analityczne pliki cookies Google Analytics (_ga, _ga_*), przechowywane do 2 lat, które pozwalają liczyć wizyty i sprawdzać, jak korzystasz ze strony. Bez zgody skrypt Google Analytics nie jest w ogóle ładowany.",
+      "Zgodę wyrażasz lub odrzucasz w banerze przy pierwszej wizycie. Możesz ją w każdej chwili zmienić lub wycofać przez link „Ustawienia cookies” w stopce strony — po wycofaniu usuwamy cookies Google Analytics z przeglądarki.",
       "Przeglądarkę można skonfigurować tak, aby blokowała pliki cookies — może to jednak wpłynąć na działanie niektórych funkcji Sklepu, np. koszyka.",
     ],
   },

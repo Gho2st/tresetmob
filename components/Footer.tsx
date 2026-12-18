@@ -2,6 +2,7 @@ import Link from "next/link";
 import { SOCIAL_HANDLE, SOCIAL_LINKS } from "@/lib/social";
 import { SocialIcon } from "@/components/SocialIcons";
 import NewsletterForm from "@/components/NewsletterForm";
+import CookieSettingsButton from "@/components/CookieSettingsButton";
 
 const columns = [
   {
@@ -95,7 +96,10 @@ export default function Footer() {
 
       <div className="border-t border-white/10">
         <div className="mx-auto flex w-full max-w-6xl flex-col-reverse gap-2 px-6 py-6 text-xs text-white/40 sm:flex-row sm:items-center sm:justify-between sm:px-12 lg:px-20">
-          <span>© {year} Tresetmob. Wszelkie prawa zastrzeżone.</span>
+          <div className="flex flex-col gap-2 sm:flex-row sm:gap-6">
+            <span>© {year} Tresetmob. Wszelkie prawa zastrzeżone.</span>
+            <CookieSettingsButton />
+          </div>
           <span className="tracking-[0.2em]">MADE IN POLAND</span>
         </div>
       </div>
